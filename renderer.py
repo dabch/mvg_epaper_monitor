@@ -9,6 +9,7 @@ Panel layout (640 x 384):
 """
 
 import datetime
+import os
 import time
 
 from PIL import Image, ImageDraw, ImageFont
@@ -23,18 +24,48 @@ PADDING = 4
 HEADER_H = 22
 ROW_H = 26
 
-# WMO weather-code → short label
-WMO_LABELS = {
-    0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
-    45: "Fog", 48: "Icing fog",
-    51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
-    61: "Light rain", 63: "Rain", 65: "Heavy rain",
-    71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains",
-    80: "Showers", 81: "Showers", 82: "Heavy showers",
-    85: "Snow showers", 86: "Heavy snow showers",
-    95: "Thunderstorm", 96: "Thunder+hail", 99: "Heavy thunder",
+# Font Awesome 6 Free Solid – transport type icons keyed by MVG "mdi:*" string
+_TRANSPORT_ICON: dict[str, str] = {
+    "mdi:subway":          "\uf239",  # fa-train-subway  (U-Bahn)
+    "mdi:subway-variant":  "\uf238",  # fa-train         (S-Bahn)
+    "mdi:tram":            "\uf7da",  # fa-tram
+    "mdi:bus":             "\uf207",  # fa-bus
+    "mdi:train":           "\uf238",  # fa-train         (Bahn/regional)
+    "mdi:taxi":            "\uf1ba",  # fa-taxi          (SEV)
+    "mdi:ferry":           "\uf21a",  # fa-ship
 }
 
+# WMO weather-code → (short label, Font Awesome 6 Free Solid unicode)
+_WMO: dict[int, tuple[str, str]] = {
+    0:  ("Clear",           "\uf185"),  # fa-sun
+    1:  ("Mainly clear",    "\uf185"),  # fa-sun
+    2:  ("Partly cloudy",   "\uf6c4"),  # fa-cloud-sun
+    3:  ("Overcast",        "\uf0c2"),  # fa-cloud
+    45: ("Fog",             "\uf75f"),  # fa-smog
+    48: ("Icing fog",       "\uf75f"),  # fa-smog
+    51: ("Light drizzle",   "\uf73d"),  # fa-cloud-rain
+    53: ("Drizzle",         "\uf73d"),
+    55: ("Heavy drizzle",   "\uf73d"),
+    61: ("Light rain",      "\uf73d"),
+    63: ("Rain",            "\uf73d"),
+    65: ("Heavy rain",      "\uf740"),  # fa-cloud-showers-heavy
+    71: ("Light snow",      "\uf2dc"),  # fa-snowflake
+    73: ("Snow",            "\uf2dc"),
+    75: ("Heavy snow",      "\uf2dc"),
+    77: ("Snow grains",     "\uf2dc"),
+    80: ("Showers",         "\uf740"),
+    81: ("Showers",         "\uf740"),
+    82: ("Heavy showers",   "\uf740"),
+    85: ("Snow showers",    "\uf2dc"),
+    86: ("Heavy snow shr",  "\uf2dc"),
+    95: ("Thunderstorm",    "\uf76c"),  # fa-cloud-bolt
+    96: ("Thunder+hail",    "\uf76c"),
+    99: ("Heavy thunder",   "\uf76c"),
+}
+_WMO_DEFAULT = ("Unknown", "\uf0c2")  # fa-cloud
+
+# Default Font Awesome path (bundled in fonts/ next to this script)
+_FA_DEFAULT = os.path.join(os.path.dirname(__file__), "fonts", "fa-solid-900.ttf")
 
 _FALLBACK_REGULAR = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -57,12 +88,15 @@ def _find_font(preferred: str, fallbacks: list[str], size: int) -> ImageFont.Fre
     return ImageFont.load_default()
 
 
-def _load_fonts(font_regular: str, font_bold: str) -> dict:
+def _load_fonts(font_regular: str, font_bold: str, font_awesome: str) -> dict:
     sizes = {"sm": 12, "md": 14, "lg": 16}
-    fonts = {}
+    fonts: dict = {}
     for label, size in sizes.items():
         fonts[f"reg_{label}"]  = _find_font(font_regular, _FALLBACK_REGULAR, size)
         fonts[f"bold_{label}"] = _find_font(font_bold,    _FALLBACK_BOLD,    size)
+    # Font Awesome – one size for inline transport icons, one large for weather
+    fonts["fa_inline"] = _find_font(font_awesome, [], 13)
+    fonts["fa_weather"] = _find_font(font_awesome, [], 38)
     return fonts
 
 
@@ -109,10 +143,13 @@ def _draw_departures_panel(
 
     now = time.time()
     max_rows = stop_config.get("max_departures", 6)
-    # column x-offsets (relative to panel x)
-    col_line = PADDING            # line label
-    col_dest = PADDING + 36       # destination
-    col_time = PANEL_W - PADDING - 40  # HH:MM
+
+    # Column x-offsets (relative to panel x):
+    #   [icon 14px] [line ~22px] [destination …] [time right-aligned]
+    col_icon = PADDING
+    col_line = PADDING + 16
+    col_dest = PADDING + 40
+    col_time = PANEL_W - PADDING - 40
     dest_max_w = col_time - col_dest - 6
 
     for dep in departures[:max_rows]:
@@ -122,7 +159,6 @@ def _draw_departures_panel(
         minutes_until = int((dep["time"] - now) / 60)
         dep_time = datetime.datetime.fromtimestamp(dep["time"]).strftime("%H:%M")
 
-        # minutes label: "now" / "Xm" / time if > 60min
         if minutes_until <= 0:
             min_label = "now"
         elif minutes_until < 60:
@@ -130,7 +166,6 @@ def _draw_departures_panel(
         else:
             min_label = dep_time
 
-        # delay indicator appended to destination if non-zero
         delay = dep.get("delay") or 0
         dest = dep["destination"]
         if dep.get("cancelled"):
@@ -145,17 +180,21 @@ def _draw_departures_panel(
 
         row_y = content_y + (ROW_H - 14) // 2
 
+        # Transport type icon
+        icon_char = _TRANSPORT_ICON.get(dep.get("icon", ""), "")
+        if icon_char:
+            draw.text((x + col_icon, row_y + 1), icon_char,
+                      font=fonts["fa_inline"], fill=0)
+
         draw.text((x + col_line, row_y), dep["line"], font=line_font, fill=0)
         draw.text((x + col_dest, row_y), dest_trunc, font=dest_font, fill=0)
 
-        # right-align the minutes label
         min_w = draw.textlength(min_label, font=fonts["bold_sm"])
         draw.text((x + PANEL_W - PADDING - int(min_w), row_y),
                   min_label, font=fonts["bold_sm"], fill=0)
 
         content_y += ROW_H
 
-        # subtle row separator
         if content_y < y + PANEL_H - 2:
             draw.line([(x + 1, content_y - 1), (x + PANEL_W - 2, content_y - 1)],
                       fill=180, width=1)
@@ -182,17 +221,15 @@ def _draw_weather_panel(
                   font=fonts["reg_sm"], fill=0)
         return
 
-    col_w = PANEL_W // 3  # ~106 px per day
+    col_w = PANEL_W // 3        # ~106 px per day
     content_top = y + HEADER_H + PADDING
 
     for i, day in enumerate(weather[:3]):
         cx = x + i * col_w
 
-        # vertical separator between columns
         if i > 0:
             draw.line([(cx, y + HEADER_H + 2), (cx, y + PANEL_H - 2)], fill=0, width=1)
 
-        # parse date
         try:
             dt = datetime.date.fromisoformat(day["date"])
             today = datetime.date.today()
@@ -205,21 +242,30 @@ def _draw_weather_panel(
         except (KeyError, ValueError):
             date_str = day.get("date", "?")
 
-        condition = WMO_LABELS.get(day.get("weather_code", -1), "Unknown")
+        wmo = day.get("weather_code", -1)
+        label, icon_char = _WMO.get(wmo, _WMO_DEFAULT)
         t_max = day.get("max_temp")
         t_min = day.get("min_temp")
         temp_str = f"{t_max:.0f}/{t_min:.0f}°C" if t_max is not None else "—"
 
         center_x = cx + col_w // 2
 
-        def draw_centered(text, font, row_y):
+        def draw_centered(text, font, row_y, *, col_center=center_x):
             w = draw.textlength(text, font=font)
-            draw.text((center_x - w // 2, row_y), text, font=font, fill=0)
+            draw.text((col_center - w // 2, row_y), text, font=font, fill=0)
 
+        # date label
         draw_centered(date_str, fonts["bold_sm"], content_top)
-        draw_centered(_truncate(condition, draw, fonts["reg_sm"], col_w - 4),
-                      fonts["reg_sm"], content_top + 18)
-        draw_centered(temp_str, fonts["bold_md"], content_top + 36)
+
+        # large weather icon centred in the column
+        icon_bbox = fonts["fa_weather"].getbbox(icon_char)
+        icon_w = icon_bbox[2] - icon_bbox[0]
+        icon_x = center_x - icon_w // 2
+        draw.text((icon_x, content_top + 16), icon_char,
+                  font=fonts["fa_weather"], fill=0)
+
+        # temperature below the icon
+        draw_centered(temp_str, fonts["bold_md"], content_top + 58)
 
 
 def render(
@@ -229,13 +275,14 @@ def render(
     weather: list[dict],
     errors: list[str | None] | None = None,
     weather_error: str | None = None,
-    font_regular: str = "/usr/share/fonts/truetype/lato/Lato-Light.ttf",
-    font_bold: str = "/usr/share/fonts/truetype/lato/Lato-Bold.ttf",
+    font_regular: str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    font_bold: str = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    font_awesome: str = _FA_DEFAULT,
 ) -> Image.Image:
     """Render the full 640×384 monitor image and return it."""
     im = Image.new("L", (WIDTH, HEIGHT), 255)
     draw = ImageDraw.Draw(im)
-    fonts = _load_fonts(font_regular, font_bold)
+    fonts = _load_fonts(font_regular, font_bold, font_awesome)
 
     if errors is None:
         errors = [None] * len(stops)
@@ -258,7 +305,7 @@ def render(
 
     _draw_weather_panel(draw, fonts, PANEL_W, PANEL_H, weather, weather_error)
 
-    # draw the two dividing lines on top of panel borders for crispness
+    # dividing lines on top of panel borders for crispness
     draw.line([(PANEL_W, 0), (PANEL_W, HEIGHT)], fill=0, width=2)
     draw.line([(0, PANEL_H), (WIDTH, PANEL_H)], fill=0, width=2)
 

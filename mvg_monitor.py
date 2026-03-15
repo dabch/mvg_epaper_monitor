@@ -17,7 +17,7 @@ import urllib.error
 from mvg import MvgApi, MvgApiError, TransportType
 from PIL import Image
 
-from config import STOPS, REFRESH_INTERVAL, FONT_REGULAR, FONT_BOLD
+from config import STOPS, REFRESH_INTERVAL, FONT_REGULAR, FONT_BOLD, FONT_AWESOME
 from renderer import render
 
 TEST_MODE = "--test" in sys.argv
@@ -171,20 +171,21 @@ def main() -> None:
                 weather_error=weather_error,
                 font_regular=FONT_REGULAR,
                 font_bold=FONT_BOLD,
+                font_awesome=FONT_AWESOME,
             )
 
             if TEST_MODE:
                 out_path = "out.jpg"
                 im.convert("RGB").save(out_path)
                 print(f"[{now_str}] Saved {out_path}")
-                break   # exit after one render in test mode
+                # break   # exit after one render in test mode
             else:
                 epd.display(epd.getbuffer(im))
                 print(f"[{now_str}] Display updated.")
 
-        if TEST_MODE:
-            # we only get here if fingerprint matched on first run (unlikely)
-            break
+        # if TEST_MODE:
+        #     # we only get here if fingerprint matched on first run (unlikely)
+        #     break
 
         elapsed = time.monotonic() - loop_start
         sleep_for = max(0.0, REFRESH_INTERVAL - elapsed)

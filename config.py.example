@@ -34,3 +34,8 @@ REFRESH_INTERVAL = 20
 # coverage (German umlauts etc.). Change to your preferred font if you like.
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_BOLD    = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+# Font Awesome 6 Free Solid TTF – used for transit-type and weather icons.
+# The bundled file in fonts/ is used by default; override here if needed.
+import os as _os
+FONT_AWESOME = _os.path.join(_os.path.dirname(__file__), "fonts", "fa-solid-900.ttf")
