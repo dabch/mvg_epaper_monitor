@@ -1,28 +1,36 @@
-import epd7in5
-import math
+from mvg import TransportType
 
-URLS = [""]
+# Three stops to monitor. Each entry supports:
+#   name            - stop name passed to MvgApi.station() for lookup
+#   transport_types - list of TransportType to show, or None for all
+#   min_walk_minutes- departures sooner than this are hidden (passed as API offset)
+#   max_departures  - max rows to display in the panel
+STOPS = [
+    {
+        "name": "Universität",
+        "transport_types": None,          # all types
+        "min_walk_minutes": 5,
+        "max_departures": 6,
+    },
+    {
+        "name": "Marienplatz",
+        "transport_types": [TransportType.UBAHN, TransportType.SBAHN],
+        "min_walk_minutes": 3,
+        "max_departures": 6,
+    },
+    {
+        "name": "Hauptbahnhof",
+        "transport_types": [TransportType.BUS, TransportType.REGIONAL_BUS],
+        "min_walk_minutes": 8,
+        "max_departures": 6,
+    },
+]
 
-BEGIN_DAY = 8
-END_DAY = 24
-DAYS = 4
-TIMEZONE = 'Europe/Berlin'
-ALLDAY_MAX = 2
+# How often to poll for new data (seconds). The display is only refreshed when
+# the data has actually changed.
+REFRESH_INTERVAL = 20
 
-width = epd7in5.EPD_WIDTH 
-height = epd7in5.EPD_HEIGHT
-
-offset_top = 0 
-offset_left = 0
-bar_top = 20
-bar_left = 20
-allday_size = 15
-offset_allday = ALLDAY_MAX * allday_size
-hours_day = END_DAY - BEGIN_DAY
-per_hour = math.floor((height - bar_top - offset_top - offset_allday) / hours_day)
-per_day = math.floor((width - bar_left - offset_left) / DAYS)
-
-headline_size = 15
-text_size = 12
-
-
+# Font paths. DejaVu Sans ships on all Debian/Pi systems and has full Unicode
+# coverage (German umlauts etc.). Change to your preferred font if you like.
+FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT_BOLD    = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

@@ -1,3 +1,11 @@
 __pycache__
 config.py
 .cache
+out.jpg
+# virtualenv
+bin/
+lib/
+lib64
+include/
+pyvenv.cfg
+venv/
