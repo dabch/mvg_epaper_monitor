@@ -145,10 +145,16 @@ def _draw_departures_panel(
     max_rows = stop_config.get("max_departures", 6)
 
     # Column x-offsets (relative to panel x):
-    #   [icon 14px] [line ~22px] [destination …] [time right-aligned]
+    #   [icon 14px] [line label, width measured] [destination …] [time right-aligned]
     col_icon = PADDING
     col_line = PADDING + 16
-    col_dest = PADDING + 40
+    line_font = fonts["bold_md"]
+    # Measure the widest line label so col_dest accommodates 1–3 digit labels
+    max_line_w = max(
+        (int(draw.textlength(dep["line"], font=line_font)) for dep in departures[:max_rows]),
+        default=22,
+    )
+    col_dest = col_line + max_line_w + 4
     col_time = PANEL_W - PADDING - 40
     dest_max_w = col_time - col_dest - 6
 
@@ -175,7 +181,6 @@ def _draw_departures_panel(
 
         dest_trunc = _truncate(dest, draw, fonts["reg_md"], dest_max_w)
 
-        line_font = fonts["bold_md"]
         dest_font = fonts["reg_md"] if not dep.get("cancelled") else fonts["bold_md"]
 
         row_y = content_y + (ROW_H - 14) // 2
