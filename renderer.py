@@ -272,6 +272,31 @@ def _draw_weather_panel(
         # temperature below the icon
         draw_centered(temp_str, fonts["bold_md"], content_top + 58)
 
+        # sunshine hours and precipitation
+        sun_h = day.get("sunshine_hours")
+        precip = day.get("precipitation_mm")
+
+        row1_y = content_top + 76
+        row2_y = content_top + 92
+
+        if sun_h is not None:
+            sun_icon = "\uf185"   # fa-sun
+            sun_text = f"{sun_h:.0f}h"
+            iw = int(draw.textlength(sun_icon, font=fonts["fa_inline"])) + 3
+            tw = int(draw.textlength(sun_text, font=fonts["reg_sm"]))
+            block_x = center_x - (iw + tw) // 2
+            draw.text((block_x, row1_y), sun_icon, font=fonts["fa_inline"], fill=0)
+            draw.text((block_x + iw, row1_y + 1), sun_text, font=fonts["reg_sm"], fill=0)
+
+        if precip is not None:
+            rain_icon = "\uf043"  # fa-droplet
+            rain_text = f"{precip:.1f}mm"
+            iw = int(draw.textlength(rain_icon, font=fonts["fa_inline"])) + 3
+            tw = int(draw.textlength(rain_text, font=fonts["reg_sm"]))
+            block_x = center_x - (iw + tw) // 2
+            draw.text((block_x, row2_y), rain_icon, font=fonts["fa_inline"], fill=0)
+            draw.text((block_x + iw, row2_y + 1), rain_text, font=fonts["reg_sm"], fill=0)
+
 
 def render(
     stops: list[dict],

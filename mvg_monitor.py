@@ -81,7 +81,8 @@ def fetch_weather(lat: float, lon: float) -> tuple[list[dict], str | None]:
     url = (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={lat}&longitude={lon}"
-        "&daily=temperature_2m_max,temperature_2m_min,weathercode"
+        "&daily=temperature_2m_max,temperature_2m_min,weathercode,"
+        "sunshine_duration,precipitation_sum"
         "&timezone=Europe%2FBerlin&forecast_days=3"
     )
     try:
@@ -94,6 +95,8 @@ def fetch_weather(lat: float, lon: float) -> tuple[list[dict], str | None]:
                 "max_temp": daily["temperature_2m_max"][i],
                 "min_temp": daily["temperature_2m_min"][i],
                 "weather_code": daily["weathercode"][i],
+                "sunshine_hours": daily["sunshine_duration"][i] / 3600,
+                "precipitation_mm": daily["precipitation_sum"][i],
             }
             for i in range(len(daily["time"]))
         ]
