@@ -30,6 +30,10 @@ STOPS = [
 # the data has actually changed.
 REFRESH_INTERVAL = 20
 
+# Minutes subtracted from all displayed departure countdowns.
+# Accounts for display refresh lag so "2m" means you can realistically still catch it.
+GRACE_PERIOD_MINUTES = 2
+
 # Font paths. DejaVu Sans ships on all Debian/Pi systems and has full Unicode
 # coverage (German umlauts etc.). Change to your preferred font if you like.
 FONT_REGULAR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"

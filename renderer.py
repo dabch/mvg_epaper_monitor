@@ -121,6 +121,7 @@ def _draw_departures_panel(
     station_info: dict | None,
     departures: list[dict],
     error: str | None,
+    grace_period_minutes: int = 0,
 ) -> None:
     _draw_panel_border(draw, x, y)
 
@@ -141,7 +142,7 @@ def _draw_departures_panel(
         draw.text((x + PADDING, content_y), "No departures", font=fonts["reg_sm"], fill=0)
         return
 
-    now = time.time()
+    now = time.time() + grace_period_minutes * 60
     max_rows = stop_config.get("max_departures", 6)
 
     # Column x-offsets (relative to panel x):
@@ -305,6 +306,7 @@ def render(
     weather: list[dict],
     errors: list[str | None] | None = None,
     weather_error: str | None = None,
+    grace_period_minutes: int = 0,
     font_regular: str = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
     font_bold: str = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     font_awesome: str = _FA_DEFAULT,
@@ -331,6 +333,7 @@ def render(
                 stations[i] if i < len(stations) else None,
                 departures_list[i] if i < len(departures_list) else [],
                 errors[i],
+                grace_period_minutes=grace_period_minutes,
             )
 
     _draw_weather_panel(draw, fonts, PANEL_W, PANEL_H, weather, weather_error)

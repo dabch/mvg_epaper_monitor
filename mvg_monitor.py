@@ -17,7 +17,7 @@ import urllib.error
 from mvg import MvgApi, MvgApiError, TransportType
 from PIL import Image
 
-from config import STOPS, REFRESH_INTERVAL, FONT_REGULAR, FONT_BOLD, FONT_AWESOME
+from config import STOPS, REFRESH_INTERVAL, GRACE_PERIOD_MINUTES, FONT_REGULAR, FONT_BOLD, FONT_AWESOME
 from renderer import render
 
 TEST_MODE = "--test" in sys.argv
@@ -172,6 +172,7 @@ def main() -> None:
                 STOPS, stations, departures_list, weather,
                 errors=dep_errors,
                 weather_error=weather_error,
+                grace_period_minutes=GRACE_PERIOD_MINUTES,
                 font_regular=FONT_REGULAR,
                 font_bold=FONT_BOLD,
                 font_awesome=FONT_AWESOME,
