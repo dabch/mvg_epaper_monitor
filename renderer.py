@@ -177,8 +177,8 @@ def _draw_departures_panel(
         dest = dep["destination"]
         if dep.get("cancelled"):
             dest = "CANCELLED"
-        elif delay > 0:
-            dest = f"{dest} +{delay}'"
+        if delay > 0:
+            min_label = f"(+{delay}') {min_label}"
 
         dest_trunc = _truncate(dest, draw, fonts["reg_md"], dest_max_w)
 
@@ -341,5 +341,11 @@ def render(
     # dividing lines on top of panel borders for crispness
     draw.line([(PANEL_W, 0), (PANEL_W, HEIGHT)], fill=0, width=2)
     draw.line([(0, PANEL_H), (WIDTH, PANEL_H)], fill=0, width=2)
+
+    # "last updated" timestamp — bottom-right corner
+    updated_str = "Updated " + datetime.datetime.now().strftime("%H:%M")
+    uw = draw.textlength(updated_str, font=fonts["reg_sm"])
+    draw.text((WIDTH - PADDING - int(uw), HEIGHT - PADDING - 12),
+              updated_str, font=fonts["reg_sm"], fill=0)
 
     return im
